@@ -205,4 +205,45 @@ class PrioritizedSweepingValueIterationAgent(AsynchronousValueIterationAgent):
 
     def runValueIteration(self):
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        states = self.mdp.getStates()
+        predecessors = collections.defaultdict(set)
+        priority_queue = util.PriorityQueue()
+
+        def maxQ(state):
+            actions = self.mdp.getPossibleActions(state)
+
+            if not actions:
+                return 0.0
+
+            q_values = []
+
+            for action in actions:
+                q_values.append(self.computeQValueFromValues(state, action))
+
+            return max(q_values)
+
+        for state in states:
+            for action in self.mdp.getPossibleActions(state):
+                for nextState, prob in self.mdp.getTransitionStatesAndProbs(state, action):
+                    if prob > 0:
+                        predecessors[nextState].add(state)
+
+        for state in states:
+            if not self.mdp.isTerminal(state):
+                diff = abs(self.values[state] - maxQ(state))
+                priority_queue.push(state, -diff)
+
+        for _ in range(self.iterations):
+            if priority_queue.isEmpty():
+                break
+
+            state = priority_queue.pop()
+
+            if not self.mdp.isTerminal(state):
+                self.values[state] = maxQ(state)
+
+            for p in predecessors[state]:
+                if not self.mdp.isTerminal(p):
+                    diff = abs(self.values[p] - maxQ(p))
+                    if diff > self.theta:
+                        priority_queue.update(p, -diff)
